@@ -1,0 +1,45 @@
+name: "HookTap Notify"
+description: "Send a push notification to your iPhone via HookTap"
+author: "HookTap"
+
+branding:
+  icon: "bell"
+  color: "red"
+
+inputs:
+  webhook-url:
+    description: "Your HookTap webhook URL (store as a secret: secrets.HOOKTAP_WEBHOOK_URL)"
+    required: true
+  title:
+    description: "Notification title"
+    required: true
+  body:
+    description: "Notification body text"
+    required: false
+    default: ""
+  type:
+    description: "Event type: 'push' (iPhone notification), 'feed' (feed only), 'widget' (widget only)"
+    required: false
+    default: "push"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Send HookTap notification
+      shell: bash
+      env:
+        HOOKTAP_URL: ${{ inputs.webhook-url }}
+        HOOKTAP_TYPE: ${{ inputs.type }}
+        HOOKTAP_TITLE: ${{ inputs.title }}
+        HOOKTAP_BODY: ${{ inputs.body }}
+      run: |
+        RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$HOOKTAP_URL" \
+          -H "Content-Type: application/json" \
+          -d "{\"type\":\"$HOOKTAP_TYPE\",\"title\":\"$HOOKTAP_TITLE\",\"body\":\"$HOOKTAP_BODY\"}")
+
+        if [ "$RESPONSE" = "200" ]; then
+          echo "✅ HookTap notification sent"
+        else
+          echo "⚠️ HookTap returned HTTP $RESPONSE"
+          exit 1
+        fi
